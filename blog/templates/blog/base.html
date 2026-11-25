@@ -15,7 +15,9 @@
     </head>
     <body>
         <main class="container">
-            <nav class="nav"><a href="{% url "post_list" %}">Все публикации</a></nav>
+            <nav class="nav"><a href="{% url "post_list" %}">Все публикации</a>
+                <span>{{ site_name }} · опубликовано: {{ published_count }}</span>
+            </nav>
             {% block content %}
                 {% comment %} Контент для наследников {% endcomment %}
             {% endblock content %}
