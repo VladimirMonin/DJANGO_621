@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     # ПОСЛЕ СЛУЖЕБНЫХ НО до ваших приложений, подключаем Django HTMX
     'django_htmx',
+    'django_extensions',
     # ВАЖНО! Авторские Django APP регистрируются ПОСЛЕ служебных
     'blog',
 ]
@@ -75,6 +76,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                # Собственный процесор - общая инфа по сайту
+                'blog.context_processors.blog_info',
             ],
         },
     },
