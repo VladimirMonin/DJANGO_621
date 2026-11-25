@@ -118,6 +118,35 @@
 
 Почему в `href` нужны не только `page=`, но `q` и `cat`: вьюшка на каждом запросе заново читает `request.GET`. Если ссылка унесла только номер страницы, `q` и `cat` становятся пустыми, фильтр сбрасывается и вторая страница показывает все 18 постов вместо 12 найденных.
 
+## lesson_54
+
+Серия про ORM: модель, миграции, запросы и связь. Порядок: 01 → 02 → 03 → 04 → 05.
+
+| № | Диаграмма | О чём |
+| --- | --- | --- |
+| 01 | [Одна модель — три лица](lesson_54_01_model_three_faces.excalidraw) | Лента `blog/models.py` → `makemigrations blog` → `0001_initial.py` → `migrate` → `blog_post` и таблица соответствий: поле → строка миграции → колонка. `id` не писали — добавил Django; `category` становится `category_id` (связь — схема 04). |
+| 02 | [Две команды, два мира](lesson_54_02_two_commands.excalidraw) | Документ с кодом, файл-распоряжение и база: `makemigrations` пишет файл и базу не трогает, `migrate` исполняет файл и модели не читает. Внизу — что видно после `migrate` (`Applying blog.0001_initial... OK`, две таблицы, `No changes detected`) и красная ветка «забыл `migrate` → `no such table: blog_post`». |
+| 03 | [Переводчик: create и get](lesson_54_03_translator.excalidraw) | Два шага через три слоя: Python → `Django ORM` → SQL → состояние таблицы. `category=cat` и колонка `category_id` выделены одним цветом. Внизу — ленивость `cat.posts.all()`. |
+| 04 | [Один ко многим: ForeignKey и точка](lesson_54_04_foreign_key.excalidraw) | Вверху — модели `Category` и `Post`, код поля `category` целиком (`ForeignKey`, `on_delete=PROTECT`, `related_name="posts"`). Внизу — две таблицы и чтение через точку в обе стороны: `post.category.name` → «Приключения», `cat.posts.all()` → два поста. |
+| 05 | [Четыре базовых запроса](lesson_54_05_crud_queries.excalidraw) | Квадрат CRUD: `create`, `get`, `save`, `delete` — выражение, глагол SQL (`INSERT`/`SELECT`/`UPDATE`/`DELETE`), что стало со строкой и что вернулось. |
+
+**Упрощённый код.** Выражения Python — настоящие, из кода проекта; SQL показан
+в упрощённом виде (без кавычек имён, `RETURNING` и `LIMIT 21`), но имена полей и
+столбцов совпадают между всеми слоями и схемами: `title`, `text`, `category` ↔
+`title`, `text`, `category_id`, `blog_post`, `blog_category`, `id`, `name`, `slug`.
+Числа строк в мини-таблицах — учебные (2–3 строки), общее количество записей
+схемы не утверждают.
+
+**Код-панели.** Python — с подсветкой (`highlighted-bounded`); SQL — одноцветный
+fallback (`opaque-unsupported`): подсветки для SQL этот инструмент не даёт.
+Ширины текста замерены настоящим браузером (FontFace + canvas на Cascadia и
+Liberation Sans), кириллица, `ё` и `→` проверены по реальным шрифтам; сцены
+отрендерены официальным Excalidraw 0.18.1 и осмотрены. Проверка открытия и
+перетаскивания в редакторе — NOT TESTED.
+
+Файл `lesson_54.excalidraw` — ранний набросок к тому же уроку; рабочая серия —
+пять схем выше.
+
 ## Формат «страница браузера»
 
 Зафиксирован в проекте как готовая заготовка: [`template_browser_page.excalidraw`](template_browser_page.excalidraw). Копируй файл и меняй подписи и значения под новую тему.
