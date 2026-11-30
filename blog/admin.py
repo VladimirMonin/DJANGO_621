@@ -9,6 +9,6 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Post)
 class PostAdmin(admin.ModelAdmin):
-    list_display = ("id", "title", "category") # какие поля показывать в списке публикаций
-    search_fields = ("title", "text") # какие поля будут участвовать в поиске по публикациям
+    list_display = ("id", "title", "slug", "category") # какие поля показывать в списке публикаций
+    search_fields = ("title", "text", "slug") # какие поля будут участвовать в поиске по публикациям
     list_filter = ("category",) # по каким полям можно фильтровать публикации
