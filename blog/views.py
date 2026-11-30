@@ -5,6 +5,7 @@ from django.http import HttpResponse
 from .data import CATEGORIES, POSTS
 from django.core.paginator import Paginator
 
+from .models import Post
 
 def index(request):
     return HttpResponse("<h1>Привет из Django 6.1!</h1>")
@@ -13,7 +14,8 @@ def index(request):
 def post_list(request):
     q = request.GET.get("q", "")
     cat = request.GET.get("cat", "").strip()
-    posts = [post for post in POSTS if post["is_published"]]
+    # posts = [post for post in POSTS if post["is_published"]]
+    posts = Post.objects.order_by("-id")
 
     if cat:
         posts = [post for post in posts if post["category"]["name"] == cat]
