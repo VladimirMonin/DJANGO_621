@@ -219,4 +219,54 @@ posts_with_category_name = Post.objects.filter(category__name="Приключе�
 
 11. Exclude - исключить записи которые подходят под фильтр (точное совпадение)
 posts_without_category_name = Post.objects.exclude(category__name="Приключения")
+
+# Lesson 57 Работа с M2M (Many to Many) связью
+
+Запускаем shell_plus SQL флаг 
+python manage.py shell_plus --print-sql
+
+1. Добываем категорию (пост требует указывать категорию)
+all_categories = Category.objects.all()
+
+2. можем вывести на экран все категории
+all_categories
+
+3. Выбрал с терминала Полевые приключения - добываем ее по названию
+category_field_adventures = Category.objects.get(name="Полевые приключения")
+
+4. Создаем теги
+tag_3 = Tag.objects.create(name="Тег 3", slug="tag-3")
+tag_4 = Tag.objects.create(name="Тег 4", slug="tag-4")
+
+5. Создаем пост с категорией и тегами
+post_3 = Post.objects.create(title="Пост 3", text="Текст поста 3", category=category_field_adventures)
+
+6. Подвешиваем теги к посту
+post_3.tags.add(tag_3, tag_4)
+
+7. Получаем все теги поста
+post_3.tags.all()
+
+8. Удалить один из тегов
+post_3.tags.remove(tag_3)
+
+9. Очистить все теги поста
+post_3.tags.clear()
+
+10. Получить все теги поста
+post_3.tags.all()
+
+11. Получить все посты с тегом id 1
+tag_1 = Tag.objects.get(id=1)
+tag_1.posts.all() # related_name="posts" в модели Post
+
+
+12. Как получить все посты с тегом 1 через класс поста 
+tag_1_posts = Post.objects.filter(tags=tag_1)
+
+13. Как получить все посты с тегом 1 через класс поста и фильтр по названию
+tag_1_posts = Post.objects.filter(tags__name="приключения")
+
+14. Можно совместить tags__name и __icontains
+tag_1_posts = Post.objects.filter(tags__name__icontains="приключен")
 """
