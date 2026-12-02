@@ -1,4 +1,3 @@
-from django.conf.locale import de
 from django.db import models
 
 
