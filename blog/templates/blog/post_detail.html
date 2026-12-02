@@ -1,15 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ page_title }}</title>
-</head>
-<body>
-    <h1>{{ post.title }}</h1>
-    <p>{{ post.text }}</p>
-    {% for category in categories %}
-        <p>{{ category.name }}</p>
-    {% endfor %}
-</body>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{{ page_title }}</title>
+    </head>
+    <body>
+        <h1>{{ post.title }}</h1>
+        <p>{{ post.text }}</p>
+        <ul class="tags">
+            {% for tag in post.tags.all %}
+                <li>{{ tag.name }}</li>
+            {% empty %}
+                <li class="muted">Без тегов</li>
+            {% endfor %}
+        </ul>
+        {% for category in categories %}
+            <p>{{ category.name }}</p>
+        {% endfor %}
+    </body>
 </html>
