@@ -12,15 +12,20 @@ def index(request):
 
 def post_list(request):
     q = request.GET.get("q", "")
-    cat = request.GET.get("cat", "").strip()
+    cat = request.GET.get("cat", "").strip() # Наука без страховки
     # posts = [post for post in POSTS if post["is_published"]]
     posts = Post.objects.order_by("-id")
 
     if cat:
-        posts = [post for post in posts if post["category"]["name"] == cat]
+        posts = posts.filter(category__name=cat)
 
     if q:
-        posts = [post for post in posts if q.lower() in post["title"].lower()]
+        # __icontains - поиск без учета регистра НЕ РАБОТАЕТ НА SQLITE
+        # __contains - поиск с учетом регистра
+        # __iregex - поиск по регулярному выражению без учета регистра
+        # re.escape(q) - экранирует спецсимволы в поисковом запросе, чтобы не ломать регулярку
+        import re
+        posts = posts.filter(title__iregex=re.escape(q))
 
     # Получаем номер страницы из GET-параметров
     page_number = request.GET.get("page", 1)
