@@ -12,6 +12,7 @@ class PostAdmin(admin.ModelAdmin):
     list_display = ("id", "title", "slug", "category") # какие поля показывать в списке публикаций
     search_fields = ("title", "text", "slug") # какие поля будут участвовать в поиске по публикациям
     list_filter = ("category",) # по каким полям можно фильтровать публикации
+    filter_horizontal = ("tags",) # для ManyToMany поля, чтобы выбирать теги в виде горизонтального списка
 
 @admin.register(Tag)
 class TagAdmin(admin.ModelAdmin):
