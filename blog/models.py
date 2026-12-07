@@ -1,3 +1,4 @@
+from django.conf.locale import de
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 
@@ -77,6 +78,19 @@ class Post(models.Model):
         blank=True,
         validators=[MinValueValidator(1), MaxValueValidator(5)],
     )
+
+    description = models.TextField(verbose_name="Краткое описание", blank=True, default="")
+    author = models.CharField(verbose_name="Автор", max_length=100, blank=True, default="")
+
+    image = models.ImageField(
+        verbose_name="Обложка",
+        upload_to="posts/",
+        blank=True,
+        null=True,
+        )
+
+    create_at = models.DateTimeField(verbose_name="Дата создания", auto_now_add=True)
+    update_at = models.DateTimeField(verbose_name="Дата обновления", auto_now=True)
 
     class Meta:
         verbose_name = "Публикация"

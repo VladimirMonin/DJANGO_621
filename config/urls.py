@@ -19,6 +19,9 @@ from django.contrib import admin
 from django.urls import path
 from blog import views
 
+from django.conf import settings
+from django.conf.urls.static import static
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", views.index, name="home"),
@@ -37,3 +40,7 @@ urlpatterns = [
     ),
     path("lab/filters/", views.lab_filters, name="lab_filters"),
 ]
+
+# Если включен DEBUG, то подключаем статические файлы и медиа-файлы
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

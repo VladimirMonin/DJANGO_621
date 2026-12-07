@@ -7,4 +7,5 @@ dependencies = [
     "django-environ>=0.14.0",
     "django-extensions>=4.1",
     "django-htmx>=1.29.0",
+    "pillow>=13.0.0",
 ]
