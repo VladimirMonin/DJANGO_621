@@ -1,3 +1,4 @@
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 
 
@@ -31,19 +32,21 @@ class Tag(models.Model):
 
     def __str__(self):
         return self.name
-    
+
     class Meta:
         verbose_name = "Тег"
         verbose_name_plural = "Теги"
         ordering = ["name"]
-
-    
 
 
 class Post(models.Model):
     """
     Публикация. Один ко многим с категориями.
     """
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Черновик"
+        PUBLISHED = "published", "Опубликован"
 
     title = models.CharField(verbose_name="Заголовок", max_length=200)
     text = models.TextField(verbose_name="Текст")
@@ -55,7 +58,25 @@ class Post(models.Model):
         related_name="posts",
     )
     slug = models.SlugField(verbose_name="Слаг", unique=True)
-    tags = models.ManyToManyField(Tag, verbose_name="Teги", related_name="posts", blank=True)
+    tags = models.ManyToManyField(
+        Tag, verbose_name="Teги", related_name="posts", blank=True
+    )
+
+    status = models.CharField(
+        verbose_name="Статус",
+        max_length=10,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
+
+    views = models.PositiveBigIntegerField(verbose_name="Просмотры", default=0)
+
+    rating = models.PositiveSmallIntegerField(
+        verbose_name="Рейтинг",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
 
     class Meta:
         verbose_name = "Публикация"
@@ -64,6 +85,36 @@ class Post(models.Model):
 
     def __str__(self):
         return self.title
+
+
+"""
+Что такое CHOICES в Django?
+
+Способ сделать поле с ограниченным выбором значений.
+
+Классика. Список кортежей в начале класса
+STATUS_CHOICES = [
+    ("draft", "Черновик"),
+    ("published", "Опубликовано"),
+]
+status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="draft")
+
+Второй вариант появился в Django 5.0 'это СЛОВАРЬ
+STATUS_CHOICES = {
+    "draft": "Черновик",
+    "published": "Опубликовано",
+}
+status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="draft")
+
+class Status(models.TextChoices):
+    DRAFT = "draft", "Черновик"
+    PUBLISHED = "published", "Опубликовано"
+
+status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+
+СУЩЕСТВУЕТ ТАК ЖЕ IntegerChoices
+числа
+"""
 
 
 """
@@ -268,4 +319,28 @@ tag_1_posts = Post.objects.filter(tags__name="приключения")
 
 14. Можно совместить tags__name и __icontains
 tag_1_posts = Post.objects.filter(tags__name__icontains="приключен")
+
+
+Lesson 58 - проверка валидации
+запускаем shell_plus
+python manage.py shell_plus
+
+post_1 = Post.objects.get(id=1)
+post_1.rating = 999
+post_1.save()
+
+post_1 = Post.objects.get(id=1)
+post_1.rating
+
+post_1.full_clean() # проверка валидации полей модели
+
+ВАЖНО! ДЖАНГО НЕ ПРОВЕРЯЕТ ВАЛИДАЦИЮ ПРИ СОХРАНЕНИИ save() - она проверяется только при работе с формами
+
+НО МЫ МОЖЕМ ЯВНО ЭТО ВЫЗВАТЬ ЧЕРЕЗ 
+метод full_clean() - проверяет все поля модели на валидность
+
+ПРАВДА ЕГО СТОИЛО ВЫЗЫВАТЬ ДО save() - иначе мы уже сохранили в БД невалидные данные
+
+django.core.exceptions.ValidationError: {'rating': ['Убедитесь, что это значение меньше либо равно 5.']}
+>>> 
 """
