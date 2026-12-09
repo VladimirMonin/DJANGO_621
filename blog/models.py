@@ -1,4 +1,3 @@
-from django.conf.locale import de
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 
@@ -89,8 +88,8 @@ class Post(models.Model):
         null=True,
         )
 
-    create_at = models.DateTimeField(verbose_name="Дата создания", auto_now_add=True)
-    update_at = models.DateTimeField(verbose_name="Дата обновления", auto_now=True)
+    created_at = models.DateTimeField(verbose_name="Дата создания", auto_now_add=True)
+    updated_at = models.DateTimeField(verbose_name="Дата обновления", auto_now=True)
 
     class Meta:
         verbose_name = "Публикация"
