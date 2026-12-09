@@ -1,6 +1,18 @@
+{% load blog_extras %}
 <article class="post-card">
+    {% if post.image %}
+        <img src="{{ post.image.url }}" alt="{{ post.title }}">
+    {% endif %}
     <h2><a href="{% url 'post_detail_by_slug' post.slug %}">{{ post.title }}</a></h2>
-    <p class="muted">{{ post.category.name }}</p>
+    <p class="muted">
+        {{ post.author }} - {{ post.category.name }} - {{ post.views }} просмотров
+        {% if post.rating %}
+            {{ post.rating|rating_lable }}
+        {% endif %}
+    </p>
+    {% if post.description %}
+        <p>{{ post.description }}</p>
+    {% endif %}
     <ul class="tags">
         {% for tag in post.tags.all %}
             <li>{{ tag.name }}</li>
@@ -15,8 +27,6 @@
                 hx-get="{% url 'post_card_fragment' post.slug %}"
                 hx-target="closest .post-card"
                 hx-swap="outerHTML"
-                hx-indicator="closest .post-card">
-            Обновить карточку
-        </button>
+                hx-indicator="closest .post-card">Обновить карточку</button>
     </div>
 </article>

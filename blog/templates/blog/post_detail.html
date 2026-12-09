@@ -1,4 +1,5 @@
 {% extends "blog/base.html" %}
+{% load blog_extras %}
 {% block title %}
     {{ post.title }}
 {% endblock title %}
@@ -7,8 +8,16 @@
         <p class="post-detail__back">
             <a href="{% url 'post_list' %}">← Все публикации</a>
         </p>
+        {% if post.image %}
+            <img src="{{ post.image.url }}" alt="{{ post.title }}">
+        {% endif %}
         <h1>{{ post.title }}</h1>
-        <p class="muted">{{ post.category.name }}</p>
+        <p class="muted">
+            {{ post.author }} - {{ post.category.name }} - {{ post.views }} просмотров
+            {% if post.rating %}
+                {{ post.rating|rating_lable }}
+            {% endif %}
+        </p>
         <ul class="tags">
             {% for tag in post.tags.all %}
                 <li>{{ tag.name }}</li>
@@ -16,8 +25,6 @@
                 <li class="muted">Без тегов</li>
             {% endfor %}
         </ul>
-        <div class="post-detail__body">
-            {{ post.text|linebreaks }}
-        </div>
+        <div class="post-detail__body">{{ post.text|linebreaks }}</div>
     </article>
 {% endblock content %}
