@@ -5,4 +5,5 @@
 *.log
 db.sqlite3.backup
 media/
-docs/Диаграммы/_build59/out/smoke.png
+docs/Диаграммы/_build59/
+docs/Диаграммы/view_green.png
