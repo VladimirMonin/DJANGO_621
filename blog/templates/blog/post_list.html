@@ -5,16 +5,39 @@
 {% endblock title %}
 {% block content %}
     <h1>Список публикаций</h1>
+    {% comment %}
+        ФОРМА ПОИСКА И ФИЛЬТРАЦИИ — работает двумя путями:
+        1) обычный GET: форма уходит на action="{% url 'post_list' %}" —
+           параметры q, cat, in оказываются в адресе, страница перезагружается целиком;
+        2) HTMX: те же данные уходят на hx-get в фоне, без перезагрузки страницы.
+           hx-trigger перечисляет, КОГДА отправлять запрос:
+             - keyup changed delay:1000ms from:#search — печать в поле поиска,
+               пауза 1000 мс (чтобы не слать запрос на каждую букву), и только если текст изменился;
+             - change from:input[name='cat'] — переключили radio-кнопку категории;
+             - change from:input[name='in'] — отметили/сняли чекбокс «Где искать».
+           hx-target="#results" + hx-swap="innerHTML" — ответ вставляется ВНУТРЬ блока #results.
+           hx-indicator="#results" — пока запрос идёт, на #results вешается класс htmx-request
+           (по нему CSS показывает состояние загрузки).
+           Параметра page в форме нет — поэтому новый поиск/фильтр сбрасывает пагинацию на 1-ю страницу.
+    {% endcomment %}
     <form class="search-form"
           method="get"
           action="{% url 'post_list' %}"
           hx-get="{% url 'post_list' %}"
-          hx-trigger="keyup changed delay:1000ms from:#search, from:input[name='cat']"
+          hx-trigger="keyup changed delay:1000ms from:#search, change from:input[name='cat'], change from:input[name='in']"
           hx-target="#results"
           hx-swap="innerHTML"
           hx-indicator="#results">
-        <label for="search">Поиск по заголовку</label>
+        {# ПОЛЕ ПОИСКА q: name="q" — именно под этим именем значение читает view. #}
+        {# value="{{ q }}" возвращает набранный текст обратно после перезагрузки/HTMX. #}
+        <label for="search">Поиск по публикациям</label>
         <input id="search" type="search" name="q" value="{{ q }}">
+
+        {# ФИЛЬТР ПО КАТЕГОРИЯМ (radio name="cat"). #}
+        {# Пустое value="" у radio «Все категории» — это cat="" во view → фильтр по категории не применяется. #}
+        {# value у категории — её name; view фильтрует через category__name=cat (переход по FK). #}
+        {# checked ставится по cat из контекста, чтобы выбор сохранялся. #}
+        {# posts_count — атрибут из annotate во view; считает ТОЛЬКО опубликованные посты категории. #}
         <fieldset class="search-cats">
             <legend>Категория</legend>
             <label>
@@ -25,34 +48,102 @@
                     <input type="radio"
                            name="cat"
                            value="{{ category.name }}"
-                           {% if cat == category.name %}checked{% endif %}> {{ category.name }}
+                           {% if cat == category.name %}checked{% endif %}>
+                    {{ category.name }} ({{ category.posts_count }})
                 </label>
             {% endfor %}
         </fieldset>
+
+        {% comment %}
+            ЧЕКБОКСЫ «ГДЕ ИСКАТЬ» (name="in", значения title / description / text).
+            view читает их через request.GET.getlist("in") — получается список выбранных полей,
+            из которых потом через Q(...) |= Q(...) собирается условие ИЛИ.
+
+            Почему на старте все три отмечены:
+            view передаёт в шаблон search_in; если в адресе нет параметра in (первый заход,
+            ничего не выбрано или пришёл мусор), view через 'or' подставляет все три поля —
+            поэтому {% if "title" in search_in %} и соседние условия истинны, и галочки стоят.
+
+            Если снять все три галочки: параметр in вообще не попадёт в адрес (пустой список
+            уходит во view) → view снова подставит все три поля → «ничего не отмечено» = искать везде:
+            в заголовке ИЛИ описании ИЛИ тексте.
+        {% endcomment %}
+        <fieldset class="search-cats">
+            <legend>Где искать</legend>
+            <label>
+                <input type="checkbox"
+                       name="in"
+                       value="title"
+                       {% if "title" in search_in %}checked{% endif %}> В заголовке
+            </label>
+            <label>
+                <input type="checkbox"
+                       name="in"
+                       value="description"
+                       {% if "description" in search_in %}checked{% endif %}> В описании
+            </label>
+            <label>
+                <input type="checkbox"
+                       name="in"
+                       value="text"
+                       {% if "text" in search_in %}checked{% endif %}> В тексте
+            </label>
+        </fieldset>
+
+        {# Кнопка «Найти» и Enter — обычная отправка формы GET (полная перезагрузка). #}
+        {# HTMX-запросы уходят не отсюда, а по keyup/change из hx-trigger выше. #}
         <button type="submit" class="button">Найти</button>
+        {# «Сбросить» — обычная ссылка на /posts/ без параметров: полная перезагрузка, #}
+        {# q/cat/in очищаются, страница снова первая, чекбоксы снова все отмечены. #}
         <a href="{% url 'post_list' %}">Сбросить</a>
     </form>
+
+    {% comment %}
+        ОБЛАСТЬ ВЫДАЧИ #results.
+        partialdef results inline определяет именованный фрагмент прямо в этом файле:
+        - при обычной загрузке он просто рендерится на своём месте внутри <section>;
+        - при HTMX-запросе view возвращает "blog/post_list.html#results" — только содержимое
+          partialdef (цикл карточек + пагинацию), без <html> и без <section>.
+        Поэтому <section id="results"> находится СНАРУЖИ partialdef: при hx-swap="innerHTML"
+        в него подставляется только начинка, а не второй такой же section.
+    {% endcomment %}
     <section id="results" class="post-list">
         {% partialdef results inline %}
+            {# Цикл по постам текущей страницы (posts = page_obj.object_list из view). #}
+            {# include вставляет шаблон карточки; текущий post из цикла доступен ей как переменная. #}
+            {# {% empty %} сработает, если список пустой — например, поиск ничего не нашёл. #}
             {% for post in posts %}
                 {% include "blog/post_card_include.html" %}
             {% empty %}
-                <p>Публикаций пока нет.</p>
+                <p class="empty-state">Публикаций по вашему запросу не найдено.</p>
             {% endfor %}
+
+            {% comment %}
+                ПАГИНАЦИЯ.
+                Показываем только если страниц больше одной (page_obj.paginator.num_pages > 1).
+                Тег {% querystring page=... %} собирает адрес из ТЕКУЩИХ GET-параметров,
+                заменяя только page: q, cat и все отмеченные in сохраняются.
+                У ссылки два варианта перехода:
+                  - href — обычный GET (работает и без HTMX, полная перезагрузка);
+                  - hx-get — тот же адрес через HTMX, ответ (partialdef results) заменит
+                    innerHTML у #results → страница не перезагружается.
+                page_obj.has_previous / has_next показывают, есть ли соседние страницы;
+                page_obj.number / paginator.num_pages — номер текущей и всего страниц.
+            {% endcomment %}
             {% if page_obj.paginator.num_pages > 1 %}
                 <nav class="pagination">
                     {% if page_obj.has_previous %}
                         <a class="pagination__link"
-                           href="?q={{ q|urlencode }}&cat={{ cat|urlencode }}&page={{ page_obj.previous_page_number }}"
-                           hx-get="?q={{ q|urlencode }}&cat={{ cat|urlencode }}&page={{ page_obj.previous_page_number }}"
+                           href="{% querystring page=page_obj.previous_page_number %}"
+                           hx-get="{% querystring page=page_obj.previous_page_number %}"
                            hx-target="#results"
                            hx-swap="innerHTML">← Назад</a>
                     {% endif %}
                     <span class="pagination__current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
                     {% if page_obj.has_next %}
                         <a class="pagination__link"
-                           href="?q={{ q|urlencode }}&cat={{ cat|urlencode }}&page={{ page_obj.next_page_number }}"
-                           hx-get="?q={{ q|urlencode }}&cat={{ cat|urlencode }}&page={{ page_obj.next_page_number }}"
+                           href="{% querystring page=page_obj.next_page_number %}"
+                           hx-get="{% querystring page=page_obj.next_page_number %}"
                            hx-target="#results"
                            hx-swap="innerHTML">Вперёд →</a>
                     {% endif %}

@@ -498,3 +498,160 @@ Post.objects.filter(
 # F4: поднять рейтинг на +1 тем, у кого < 3
 Post.objects.filter(status=Post.Status.PUBLISHED, rating__lt=3).update(rating=F("rating") + 1)  # 11 строк
 """
+
+# Lesson 60 - Вспоминаем лукапы и Q-объекты потом F и aggregate и annotate
+
+"""
+Вспомним лукапы
+__ - двойное подчеркивание - используется как правило в методе filter для
+- указания полей связанных моделей (ForeignKey, ManyToManyField)
+- указания условий фильтрации (lookup)
+
+- ЧИСЛОВЫЕ
+- gt - больше
+- gte - больше или равно
+- lt - меньше
+- lte - меньше или равно
+- range - между (включительно)
+- in - в списке
+- ТЕКСТОВЫЕ
+- contains - LIKE '%...%'
+- icontains - LIKE '%...%' регистронезависимо
+- startswith - LIKE '...%'
+- istartswith - LIKE '...%' регистронезависимо
+- endswith - LIKE '%...'
+- iendswith - LIKE '%...' регистронезависимо
+- regex - LIKE '%...%' регистрозависимо
+- iregex - LIKE '%...%' регистронезависимо
+-
+
+
+# Начнем с простого
+Запуск в режиме shell_plus с флагом SQL
+python manage.py shell_plus --print-sql
+
+1. Получить ВСЕ посты где category__name="Полевые приключения"
+posts = Post.objects.filter(category__name="Полевые приключения")
+posts = Post.objects.filter(category__name__icontains="приключен")
+posts = Post.objects.filter(category__name__icontains="приключен").filter(status=Post.Status.PUBLISHED)
+
+post_filtered_1 = Post.objects.filter(category__name__icontains="приключен")
+post_filtered_2 = post_filtered_1.filter(status=Post.Status.PUBLISHED)
+
+post_filtered_2
+
+# Цепочка фильтров всегда дает AND - логическое И
+Но, нам может потребоваться логические ИЛИ - НЕ
+Или вообще комбинация условий.
+Тут действуют правила булевой логики
+() - скобки решают приоритет
+~ - НЕ
+& - И
+| - ИЛИ
+
+Вы можете накпливать это даже через инплейс операторы
+|= - к старому условию добавить ИЛИ
+&= - к старому условию добавить И
+~= - к старому условию добавить НЕ
+
+В начале импортируется Q
+from django.db.models import Q
+
+Мы можем создать Q ВНЕ вызова метода фильтра так и в нем.
+Это удобно когда условий фильтраций много и они могут быть не сразу все известны.
+
+Действует эффект накопления
+
+Запрос где category__name = Наука без страховки
+А так же есть регистронезавис. вхождение "Я" в заголовок или текст поста
+
+ПЕРВЫЙ ВАРИАНТ - все в фильтре
+result_1 = Post.objects.filter(
+    Q(category__name="Наука без страховки") & (Q
+    (title__iregex="я") | Q(text__iregex="я")))
+
+ВТОРОЙ ВАРИАНТ - кьюшки отдельно - потом помещаем в фильтр
+result_2 = Post.objects.all()
+filter_1 = Q(category__name="Наука без страховки")
+filter_2 = Q(title__iregex="я") | Q(text__iregex="я")
+result_2.filter(filter_1 & filter_2)
+
+ТРЕТИЙ ВАРИАНТ инплейс операторы
+
+Ошибка потому, что result_3 — это QuerySet, а filter_1 — объект Q. Оператор &= работает между Q и Q, а не между QuerySet и Q.
+
+НЕ РАБОТАЕТ
+result_3 = Post.objects.all()
+filter_1 = Q(category__name="Наука без страховки")
+filter_2 = Q(title__iregex="я") | Q(text__iregex="я")
+
+result_3 &= filter_1
+result_3 &= filter_2
+
+РАБОТАЕТ
+
+q_filter = Q()
+q_filter &= Q(category__name="Наука без страховки")
+q_filter &= Q(title__iregex="я") | Q(text__iregex="я")
+
+result_3 = Post.objects.filter(q_filter)
+
+F запросы (или F поле)
+
+F("имя_поля") — это ссылка на значение столбца прямо внутри таблицы БД. Вместо того чтобы тащить число в Python, считать там и отправлять обратно, Django передаёт вычисление в сам SQL.
+
+Две главные задачи которые решает F
+- Автоматное обновление всевозможных счетчиков
+
+БЕЗ F
+post.views +=1
+post.save() - тут может начаться гонка между потоками и потеря данных
+
+С F
+Post.objects.filter(pk=1).update(views=F("views") + 1)
+
+- Сравнение колонки с колонкой не добывая их в Python
+
+Post.objects.filter(updated_at__gt=F("created_at")) — найти посты, которые редактировались после публикации.
+
+
+================ ПРАКТИКА
+ПОСТ id 10 + просмотров на 1
+Post.objects.filter(pk=10).update(views=F("views") + 1)
+
+Ищем пост где дата обновления больше даты создания
+Post.objects.filter(updated_at__gt=F("created_at"))
+
+Арифметика прямо в фильтре. Просмотров больше чем рейтинг * 500
+Post.objects.filter(views__gt=F("rating") * 500)
+
+
+=========== ANNOTATE и AGGREGATE
+- aggregate - агрегатные функции, возвращает словарь с одним значением
+- annotate - агрегатные функции, возвращает QuerySet с добавленным значением
+
+AGGREGATE
+from django.db.models import Avg, Max, Min, Sum, Count
+
+# Сколько всего просмотров, среднее и максиумум среди опубликованных постов?
+stats = Post.objects.filter(status="published").aggregate(
+    total_views=Sum("views"),
+    avg_views=Avg("views"),
+    max_views=Max("views")
+)
+
+# Возвращает ОБЫЧНЫЙ словарь. Это плюс.
+И минус. Работа закончилась. На него не применишь фильтры, сортировку и т.д. Это просто словарь с одним значением.
+
+# ANNOTATE
+Возьмем категории. Схлопним их по постам и посчитаем сколько там постов в каждой категории
+
+Приклеиваем к каждой категории новое виртуальное поле posts_count, которое содержит количество постов в этой категории.
+
+categories = Category.objects.annotate(
+posts_count=Count("posts"),
+total_views=Sum("posts__views")).order_by("-posts_count")
+
+categories[0].total_views - сколько всего просмотров у постов в категории с наибольшим количеством постов
+categories[0].name
+"""

@@ -1,18 +1,31 @@
 {% load blog_extras %}
+{# Карточка одного поста. Подключается из post_list.html (внутри цикла) и отдаётся вьюхой post_card_fragment для HTMX-обновления. #}
 <article class="post-card">
+    {# Обложка может отсутствовать (image = None) — проверяем, иначе post.image.url упадёт с ошибкой. #}
     {% if post.image %}
         <img src="{{ post.image.url }}" alt="{{ post.title }}">
     {% endif %}
+
+    {# Заголовок-ссылка ведёт на детальную страницу по slug (маршрут post_detail_by_slug). #}
     <h2><a href="{% url 'post_detail_by_slug' post.slug %}">{{ post.title }}</a></h2>
+
+    {# Строка метаданных: автор, категория (FK -> category.name), просмотры. #}
+    {# Рейтинг может быть None — тогда блок со звёздами не выводится. #}
+    {# rating_lable — собственный шаблонный фильтр из blog_extras.py (именно с опечаткой в имени). #}
     <p class="muted">
         {{ post.author }} - {{ post.category.name }} - {{ post.views }} просмотров
         {% if post.rating %}
             {{ post.rating|rating_lable }}
         {% endif %}
     </p>
+
+    {# Краткое описание: выводим, только если оно не пустое. #}
     {% if post.description %}
         <p>{{ post.description }}</p>
     {% endif %}
+
+    {# Теги поста (ManyToMany): post.tags.all() — все связанные теги. #}
+    {# {% empty %} покажет подпись, если тегов нет. #}
     <ul class="tags">
         {% for tag in post.tags.all %}
             <li>{{ tag.name }}</li>
@@ -20,8 +33,16 @@
             <li class="muted">Без тегов</li>
         {% endfor %}
     </ul>
+
     <div class="post-card__actions">
+        {# Обычная ссылка на детальную страницу по slug. #}
         <a href="{% url 'post_detail_by_slug' post.slug %}">Читать</a>
+
+        {# Кнопка обновляет ТОЛЬКО эту карточку через HTMX: #}
+        {# hx-get — запрос на post_card_fragment с slug поста (вьюха делает time.sleep и рендерит этот же шаблон); #}
+        {# hx-target="closest .post-card" — ближайшая карточка-родитель (сам <article>); #}
+        {# hx-swap="outerHTML" — заменить карточку целиком на пришедший <article>; #}
+        {# hx-indicator="closest .post-card" — на время запроса повесить класс htmx-request на карточку (стили в blog.css). #}
         <button type="button"
                 class="post-card__refresh"
                 hx-get="{% url 'post_card_fragment' post.slug %}"

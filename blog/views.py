@@ -1,6 +1,7 @@
 import re
 
 from django.core.paginator import Paginator
+from django.db.models import Q, Count, F
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
@@ -12,43 +13,109 @@ def index(request):
 
 
 def post_list(request):
+    # --- 1. Читаем, что пользователь прислал в адресе (GET-параметры) ---
+    # q — текст из поля поиска (name="q"), strip() убирает пробелы по краям
     q = request.GET.get("q", "").strip()
-    cat = request.GET.get("cat", "").strip() # Наука без страховки
-    # posts = [post for post in POSTS if post["is_published"]]
-    posts = Post.objects.order_by("-id")
 
+    # cat — выбранная категория (name="cat"); пустая строка = «Все категории»
+    cat = request.GET.get("cat", "").strip()
+
+    # getlist() - возвращает список значений для одного и того же параметра
+    # Например, ?in=title&in=text -> ["title", "text"]; чекбоксы не отмечены -> []
+    search_in = request.GET.getlist("in")
+
+    # Поля, по которым умеем искать (только эти значения приходят с чекбоксов формы)
+    SEARCH_FIELDS = ("title", "description", "text")
+
+    # Читаем 'or' буквально: если после чистки список полей пустой
+    # (ни один чекбокс не отмечен -> параметра in в адресе нет -> [];
+    #  либо пришло неизвестное значение вроде ?in=foo), —
+    # подставляем ВСЕ три поля. То есть пустой список означает «искать везде»:
+    # по заголовку ИЛИ описанию ИЛИ тексту. Если чекбоксы отмечены —
+    # ищем только в них. Этот же список уходит в шаблон: на старте все три
+    # чекбокса отрисованы отмеченными.
+    search_in = [f for f in search_in if f in SEARCH_FIELDS] or list(SEARCH_FIELDS)
+
+    # --- 2. Базовый QuerySet постов ---
+    # Берём только опубликованные (черновики скрыты) и свежие сверху: id по убыванию
+    posts = Post.objects.filter(status="published").order_by("-id")
+
+    # --- 3. Фильтр по категории ---
+    # cat приходит из radio-кнопок; значение — название категории (category.name).
+    # category__name — переход по связи ForeignKey в таблицу категорий,
+    # поэтому сравниваем именно с полем name.
     if cat:
         posts = posts.filter(category__name=cat)
 
+    # --- 4. Поиск по тексту q ---
+    # Если q пустой — весь блок пропускается, фильтра по тексту нет.
     if q:
-        # __icontains - поиск без учета регистра НЕ РАБОТАЕТ НА SQLITE
-        # __contains - поиск с учетом регистра
-        # __iregex - поиск по регулярному выражению без учета регистра
-        # re.escape(q) - экранирует спецсимволы в поисковом запросе, чтобы не ломать регулярку
-        posts = posts.filter(title__iregex=re.escape(q))
+        # re.escape экранирует спецсимволы регулярки (. * + ? и т.п.),
+        # чтобы пользовательский ввод не ломал шаблон поиска
+        pattern = re.escape(q)
 
-    # Получаем номер страницы из GET-параметров
+        # Поля, где реально ищем: либо отмеченные чекбоксы, либо все три
+        # (подставлены через 'or' выше — тогда ищем везде).
+        active_fields = search_in
+        q_filter = Q()  # пустой Q; условия накапливаем ниже через |=
+
+        # __iregex — поиск по регулярке без учёта регистра (работает и с кириллицей
+        # в SQLite, в отличие от __icontains).
+        # |= — логическое ИЛИ: достаточно совпадения в заголовке ИЛИ описании ИЛИ тексте.
+        # Если чекбоксы не отмечены, в active_fields уже лежат все три поля.
+        if "title" in active_fields:
+            q_filter |= Q(title__iregex=pattern)
+
+        if "description" in active_fields:
+            q_filter |= Q(description__iregex=pattern)
+
+        if "text" in active_fields:
+            q_filter |= Q(text__iregex=pattern)
+
+        posts = posts.filter(q_filter)
+
+    # --- 5. Пагинация: по 5 постов на страницу ---
+    # Номер страницы берём из адреса ?page=...; get_page() сам подставит
+    # первую страницу при неверном номере и последнюю при выходе за границы
     page_number = request.GET.get("page", 1)
-
-    # Пагинация постов по 5 шт. на страницу
     paginator = Paginator(posts, 5)
-
-    # Получаем объект страницы с постами
     page_obj = paginator.get_page(page_number)
 
+    # --- 6. Счётчики постов у категорий для формы ---
+    # annotate добавляет каждой категории новое поле posts_count (в БД ничего не пишет).
+    # Count("posts", filter=...) считает только опубликованные посты категории —
+    # это число печатается в скобках у radio-кнопок в шаблоне.
+    categories = Category.objects.annotate(
+        posts_count=Count("posts", filter=Q(posts__status="published"))
+    )
+
+    # --- 7. Контекст для шаблона ---
     context = {
+        # посты текущей страницы (список объектов) — для цикла в шаблоне
         "posts": page_obj.object_list,
+        # объект страницы: номер, всего страниц, has_previous/has_next — для пагинации
         "page_obj": page_obj,
-        "categories": Category.objects.all(),
+        # категории с посчитанным posts_count — для radio-кнопок
+        "categories": categories,
         "page_title": "Межпространственный блог",
+        # q и cat возвращаем в форму, чтобы поле ввода и radio не сбрасывались
         "q": q,
         "cat": cat,
+        # какие чекбоксы нарисовать отмеченными (на старте — все три)
+        "search_in": search_in,
     }
+
+    # --- 8. Ответ: полная страница или только фрагмент для HTMX ---
+    # request.htmx — True, если запрос пришёл от HTMX (заголовок HX-Request)
     if request.htmx:
         import time
 
-        time.sleep(2)  # имитация долгой работы сервера
+        time.sleep(2)  # учебная имитация долгого запроса, чтобы было видно индикатор
+        # "blog/post_list.html#results" рендерит ТОЛЬКО содержимое partialdef results
+        # (без <html>, <head> и формы) — htmx вставит его внутрь #results
         return render(request, "blog/post_list.html#results", context)
+
+    # Обычный GET: отдаём всю страницу целиком
     return render(request, "blog/post_list.html", context)
 
 
@@ -65,6 +132,12 @@ def post_detail(request, post_id=None, post_slug=None):
 
 
     categories = Category.objects.all()
+
+    # Увеличиваем счетчик просмотров через F-выражение, чтобы избежать гонки при параллельных запросах
+    Post.objects.filter(pk=post.pk).update(views=F("views") + 1)
+
+    # Обновляем объект post из базы данных, чтобы получить актуальное значение поля views
+    post.refresh_from_db(fields=["views"])
 
     context = {
         "post": post,
