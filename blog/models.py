@@ -78,15 +78,19 @@ class Post(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(5)],
     )
 
-    description = models.TextField(verbose_name="Краткое описание", blank=True, default="")
-    author = models.CharField(verbose_name="Автор", max_length=100, blank=True, default="")
+    description = models.TextField(
+        verbose_name="Краткое описание", blank=True, default=""
+    )
+    author = models.CharField(
+        verbose_name="Автор", max_length=100, blank=True, default=""
+    )
 
     image = models.ImageField(
         verbose_name="Обложка",
         upload_to="posts/",
         blank=True,
         null=True,
-        )
+    )
 
     created_at = models.DateTimeField(verbose_name="Дата создания", auto_now_add=True)
     updated_at = models.DateTimeField(verbose_name="Дата обновления", auto_now=True)
@@ -356,4 +360,141 @@ post_1.full_clean() # проверка валидации полей модел�
 
 django.core.exceptions.ValidationError: {'rating': ['Убедитесь, что это значение меньше либо равно 5.']}
 >>> 
+
+
+----------------------
+LESSON 59
+
+-- Подготовка
+uv run python manage.py shell_plus --print-sql
+from datetime import date
+
+-- Посчитаем (как в контекстном менеджере)
+
+Post.objects.count() - сколько всего постов
+Post.objects.filter(status="published").count() - сколько опубликованных постов
+Post.objects.filter(status=Post.Status.DRAFT).count() - сколько черновиков
+Post.objects.filter(status="draft").count() - сколько черновиков
+
+
+-- JOIN и работа с связями через лукапы
+
+-- Имя категории конкретного поста
+post_1 = Post.objects.get(id=1)
+post_1.category
+post_1.category.name
+
+=================
+
+-- Допустим нам надо отфильтровать все посты с определенной категорией Наука без страховки
+filtered_1 = Post.objects.filter(category__name="Наука без страховки")
+filtered_1.count()
+
+-- Получим коллекцию тегов
+all_tags_post_1 = post_1.tags.all()
+all_tags_post_1
+
+-- ЛУКАПЫ!
+
+--contains - LIKE '%...%' 
+-- icontains - LIKE '%...%' регистронезависимо
+
+ЛОВУШКА!!!!!!
+Post.objects.filter(title__contains="Плюмбус").count()
+Post.objects.filter(title__icontains="плюмбус").count() - 0 потому что SQLITE не умеет в регистронезависимый поиск, а PostgreSQL умеет
+
+Post.objects.filter(title__iregex="плюмбус").count()
+Post.objects.filter(title__startswith="Я ").count()   ----- 'Я %'
+
+ЧИСЛА
+__gt - больше
+__gte - больше или равно
+__lt - меньше
+__lte - меньше или равно
+__range - между (включительно)
+
+Post.objects.filter(views__gt=1000).count() -9
+Post.objects.filter(views__lte=500).count() - 4
+Post.objects.filter(views__range=(500, 1500)).count() - 11
+
+--- IN
+Посмотрим все категории
+Category.objects.all()
+
+Посты из этих категорий 
+Наука без страховки
+Полевые приключения
+
+
+Post.objects.filter(title__in=["Плюмбус прошёл техосмотр. Дом — нет", "Жители аккумулятора попросили отпуск. Пришлось ехать на автобусе"]).count() - 2
+
+Post.objects.filter(category__name__in=["Наука без страховки", "Полевые приключения"]).count() - 10
+
+Post.objects.filter(tags__slug__in=["семья", "джерри"]).count() - 7
+"""
+"""
+from django.db.models import Q
+операторы
+| - ИЛИ
+& - И
+~ - НЕ
+Post.objects.filter(
+    Q(title__iregex="дом") | Q(text__iregex="дом")
+    ).count()  # 10
+
+
+
+
+Post.objects.filter(
+    Q(author="Рик Санчес") | Q(author="Морти Смит")
+    ).count()  # 10
+
+Post.objects.filter(
+    ~Q(status=Post.Status.DRAFT)
+    ).count()  # 18
+
+Post.objects.filter(
+    # У ЛОГИЧЕСКОГО И - ВЫШЕ ПРИОРИТЕТ, ОДНАКО СКОБОЧКИ, РЕШАЮТ!
+    # МЫ ИЖЕМ ОПУБЛИКОВАНО И ОДНО ИЗ (ЛИБО ВИДЕЛИ БОЛЕЕ 1500 РАЗ, ЛИБО РЕЙТИНГ 3)
+    Q(status=Post.Status.PUBLISHED) & (Q(views__gte=1500) | Q(rating=3))
+).count()  # 9
+
+
+# ПОСТЫ СО СЛАГОМ "family-disasters" И НЕ АВТОРОМ "Джерри Смит"
+Post.objects.filter(
+    Q(category__slug="family-disasters") & ~Q(author="Джерри Смит")
+).count()  # 3
+
+# ПОСТЫ С ТЕГАМИ "семья" ИЛИ "энергия" И ВИДЕЛИ БОЛЕЕ 1000 РАЗ
+Post.objects.filter(
+    (Q(tags__slug="семья") | Q(tags__slug="энергия")) & Q(views__gte=1000)
+).distinct().count()  # 4
+
+# МОЖНО СДЕЛАТЬ НАКОПЛЕНИЕ
+
+posts = Post.objects.all()
+
+new_filter = ~Q(status=Post.Status.DRAFT)
+
+new_filter_2 = Q(views__gte=1500) | Q(rating=3)
+
+posts.filter(new_filter & new_filter_2).count()  # 9
+
+################
+
+
+# F1: сравнить две колонки одной строки
+Post.objects.filter(updated_at__gt=F("created_at")).count()   # 6
+
+# F2: атомарный +1 в SQL (без гонки)
+Post.objects.filter(slug="plumbus-passed-home-inspection").update(views=F("views") + 1)  # 1 (1842 -> 1843)
+
+# F3: массовый +100 в категории
+Post.objects.filter(
+    category__slug="science-without-insurance",
+    status=Post.Status.PUBLISHED,
+).update(views=F("views") + 100)  # 4 строки (сумма 7277 -> 7677)
+
+# F4: поднять рейтинг на +1 тем, у кого < 3
+Post.objects.filter(status=Post.Status.PUBLISHED, rating__lt=3).update(rating=F("rating") + 1)  # 11 строк
 """
