@@ -1,5 +1,6 @@
 {% extends "blog/base.html" %}
 {% load static %}
+{% load cache %}
 {% block title %}
     Список публикаций
 {% endblock title %}
@@ -32,28 +33,28 @@
         {# value="{{ q }}" возвращает набранный текст обратно после перезагрузки/HTMX. #}
         <label for="search">Поиск по публикациям</label>
         <input id="search" type="search" name="q" value="{{ q }}">
-
         {# ФИЛЬТР ПО КАТЕГОРИЯМ (radio name="cat"). #}
         {# Пустое value="" у radio «Все категории» — это cat="" во view → фильтр по категории не применяется. #}
         {# value у категории — её name; view фильтрует через category__name=cat (переход по FK). #}
         {# checked ставится по cat из контекста, чтобы выбор сохранялся. #}
         {# posts_count — атрибут из annotate во view; считает ТОЛЬКО опубликованные посты категории. #}
-        <fieldset class="search-cats">
-            <legend>Категория</legend>
-            <label>
-                <input type="radio" name="cat" value="" {% if not cat %}checked{% endif %}> Все категории
-            </label>
-            {% for category in categories %}
+        {% cache 60 categories_filter cat %}
+            <fieldset class="search-cats">
+                <legend>Категория</legend>
                 <label>
-                    <input type="radio"
-                           name="cat"
-                           value="{{ category.name }}"
-                           {% if cat == category.name %}checked{% endif %}>
-                    {{ category.name }} ({{ category.posts_count }})
+                    <input type="radio" name="cat" value="" {% if not cat %}checked{% endif %}> Все категории
                 </label>
-            {% endfor %}
-        </fieldset>
-
+                {% for category in categories %}
+                    <label>
+                        <input type="radio"
+                               name="cat"
+                               value="{{ category.name }}"
+                               {% if cat == category.name %}checked{% endif %}>
+                        {{ category.name }} ({{ category.posts_count }})
+                    </label>
+                {% endfor %}
+            </fieldset>
+        {% endcache %}
         {% comment %}
             ЧЕКБОКСЫ «ГДЕ ИСКАТЬ» (name="in", значения title / description / text).
             view читает их через request.GET.getlist("in") — получается список выбранных полей,
@@ -89,7 +90,6 @@
                        {% if "text" in search_in %}checked{% endif %}> В тексте
             </label>
         </fieldset>
-
         {# Кнопка «Найти» и Enter — обычная отправка формы GET (полная перезагрузка). #}
         {# HTMX-запросы уходят не отсюда, а по keyup/change из hx-trigger выше. #}
         <button type="submit" class="button">Найти</button>
@@ -97,7 +97,6 @@
         {# q/cat/in очищаются, страница снова первая, чекбоксы снова все отмечены. #}
         <a href="{% url 'post_list' %}">Сбросить</a>
     </form>
-
     {% comment %}
         ОБЛАСТЬ ВЫДАЧИ #results.
         partialdef results inline определяет именованный фрагмент прямо в этом файле:
@@ -117,7 +116,6 @@
             {% empty %}
                 <p class="empty-state">Публикаций по вашему запросу не найдено.</p>
             {% endfor %}
-
             {% comment %}
                 ПАГИНАЦИЯ.
                 Показываем только если страниц больше одной (page_obj.paginator.num_pages > 1).
