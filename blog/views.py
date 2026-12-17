@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from .models import Category, Post
 
+
 def index(request):
     return HttpResponse("<h1>Привет из Django 6.1!</h1>")
 
@@ -36,9 +37,21 @@ def post_list(request):
     # чекбокса отрисованы отмеченными.
     search_in = [f for f in search_in if f in SEARCH_FIELDS] or list(SEARCH_FIELDS)
 
-    # --- 2. Базовый QuerySet постов ---
-    # Берём только опубликованные (черновики скрыты) и свежие сверху: id по убыванию
-    posts = Post.objects.filter(status="published").order_by("-id")
+    # --- 2. Базовый QuerySet постов (с жадной загрузкой связей) ---
+    # Берём только опубликованные посты, свежие сверху.
+    # select_related("category") — связь ForeignKey (у поста ОДНА категория):
+    #   приклеит таблицу категорий через SQL INNER JOIN прямо в этот же запрос.
+    # prefetch_related("tags") — связь ManyToManyField (у поста МНОГО тегов):
+    #   вытащит все теги для постов текущей страницы одним отдельным запросом WHERE post_id IN (...).
+    # Итог: вместо 10 лишних запросов в цикле шаблона (5 за категориями + 5 за тегами)
+    # база получает всего 1 доп. запрос на теги, а категории приезжают вообще бесплатно.
+    # posts = Post.objects.filter(status="published").select_related("category").prefetch_related("tags").order_by("-id")
+    posts = (
+        Post.objects.filter(status="published")  # только опубликованные
+        .select_related("category")  # жадно тянем категории
+        .prefetch_related("tags")  # жадно тянем теги
+        .order_by("-id")  # свежие сверху
+    )
 
     # --- 3. Фильтр по категории ---
     # cat приходит из radio-кнопок; значение — название категории (category.name).
@@ -129,7 +142,6 @@ def post_detail(request, post_id=None, post_slug=None):
     else:
         # Значит пробуем по slug
         post = get_object_or_404(Post, slug=post_slug)
-
 
     categories = Category.objects.all()
 
