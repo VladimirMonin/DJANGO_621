@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # DDT идет перед всеми остальными
+    'debug_toolbar',
     # ПОСЛЕ СЛУЖЕБНЫХ НО до ваших приложений, подключаем Django HTMX
     'django_htmx',
     'django_extensions',
@@ -54,6 +56,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # DDT идет сразу после SecurityMiddleware
+    "debug_toolbar.middleware.DebugToolbarMiddleware",
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     # После CommonMiddleware подключаем Django HTMX Middleware
@@ -151,3 +155,6 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# Некий разрешенный список IP адресов для DDT, чтобы он работал только на локальном компьютере
+INTERNAL_IPS = ["127.0.0.1"]
