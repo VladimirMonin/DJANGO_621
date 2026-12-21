@@ -26,5 +26,18 @@
             {% endfor %}
         </ul>
         <div class="post-detail__body">{{ post.text|linebreaks }}</div>
+        <h2>Комментарии</h2>
+        <form method="post">
+            {% csrf_token %}
+            <div>
+                <label for="id_author_name">Имя</label>
+                <input id="id_author_name" name="author_name" type="text">
+            </div>
+            <div>
+                <label for="id_text">Комментарий</label>
+                <textarea id="id_text" name="text"></textarea>
+            </div>
+            <button type="submit">Добавить комментарий</button>
+        </form>
     </article>
 {% endblock content %}

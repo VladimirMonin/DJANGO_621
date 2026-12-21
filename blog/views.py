@@ -1,3 +1,4 @@
+from pydoc import text
 import re
 
 from django.core.paginator import Paginator
@@ -6,7 +7,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
-from .models import Category, Post
+from .models import Category, Post, Comment
 
 
 def index(request):
@@ -143,19 +144,50 @@ def post_detail(request, post_id=None, post_slug=None):
         # Значит пробуем по slug
         post = get_object_or_404(Post, slug=post_slug)
 
-    categories = Category.objects.all()
+    # Обработка комментариев имя, текст и ошибки
+    author_name = ""
+    text = ""
+    errors = {}
 
-    # Увеличиваем счетчик просмотров через F-выражение, чтобы избежать гонки при параллельных запросах
-    Post.objects.filter(pk=post.pk).update(views=F("views") + 1)
+    if request.method == "POST":
+        author_name = request.POST.get("author_name", "").strip()
+        text = request.POST.get("text", "").strip()
 
-    # Обновляем объект post из базы данных, чтобы получить актуальное значение поля views
-    post.refresh_from_db(fields=["views"])
+        if not author_name:
+            errors["author_name"] = "Укажите имя"
+        if not text:
+            errors["text"] = "Напишите комментарий"
+
+        if not errors:
+            Comment.objects.create(post=post, author_name=author_name, text=text)
+            # специально render: нажать F5 — в базе появится дубль
+            return render(
+                request,
+                "blog/post_detail.html",
+                {
+                    "post": post,
+                    "comments": post.comments.all(),
+                    "author_name": author_name,
+                    "text": text,
+                    "errors": errors,
+                },
+            )
+
+    if request.method == "GET":
+        categories = Category.objects.all()
+
+        # Увеличиваем счетчик просмотров через F-выражение, чтобы избежать гонки при параллельных запросах
+        Post.objects.filter(pk=post.pk).update(views=F("views") + 1)
+
+        # Обновляем объект post из базы данных, чтобы получить актуальное значение поля views
+        post.refresh_from_db(fields=["views"])
 
     context = {
         "post": post,
         "categories": categories,
         "page_title": post.title,
     }
+    # Рендер в любом случае!!!!
     return render(request, "blog/post_detail.html", context)
 
 

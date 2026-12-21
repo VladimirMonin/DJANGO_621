@@ -104,6 +104,27 @@ class Post(models.Model):
         return self.title
 
 
+
+class Comment(models.Model):
+    post = models.ForeignKey(
+        Post,
+        on_delete=models.CASCADE,
+        related_name="comments",
+        verbose_name="Пост",
+    )
+    author_name = models.CharField(verbose_name="Имя", max_length=80)
+    text = models.TextField(verbose_name="Комментарий")
+    created_at = models.DateTimeField(verbose_name="Создан", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Комментарий"
+        verbose_name_plural = "Комментарии"
+
+    def __str__(self):
+        return f"{self.author_name}: {self.text[:30]}"
+
+
 """
 Что такое CHOICES в Django?
 

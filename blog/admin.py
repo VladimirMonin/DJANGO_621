@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.core.cache import cache
 from django.utils.html import format_html
 
-from .models import Category, Post, Tag
+from .models import Category, Post, Tag, Comment
 
 # --- Брендирование стандартной админки ---
 admin.site.site_header = "Межпространственный блог — Админка"  # синяя шапка сверху
@@ -131,3 +131,11 @@ class PostAdmin(admin.ModelAdmin):
         updated = queryset.update(status=Post.Status.DRAFT)
         cache.delete("published_count")
         self.message_user(request, f"Переведено в черновики: {updated}")
+
+
+
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    list_display = ("id", "author_name", "text", "post", "created_at")
+    search_fields = ("author_name", "text")
