@@ -26,18 +26,33 @@
             {% endfor %}
         </ul>
         <div class="post-detail__body">{{ post.text|linebreaks }}</div>
-        <h2>Комментарии</h2>
-        <form method="post">
+        <h2>Комментарии ({{ comments|length }})</h2>
+        <div class="comments">
+            {% for comment in comments %}
+                <article class="comment">
+                    <p class="comment__meta">{{ comment.author_name }} · {{ comment.created_at }}</p>
+                    <div class="comment__text">{{ comment.text|linebreaks }}</div>
+                </article>
+            {% empty %}
+                <p class="empty-state">Пока нет комментариев — станьте первым.</p>
+            {% endfor %}
+        </div>
+        <form method="post" class="comment-form">
             {% csrf_token %}
-            <div>
+            <div class="comment-form__row">
                 <label for="id_author_name">Имя</label>
-                <input id="id_author_name" name="author_name" type="text">
+                <input id="id_author_name"
+                       name="author_name"
+                       type="text"
+                       value="{{ author_name }}">
+                {% if errors.author_name %}<p class="error">{{ errors.author_name }}</p>{% endif %}
             </div>
-            <div>
+            <div class="comment-form__row">
                 <label for="id_text">Комментарий</label>
-                <textarea id="id_text" name="text"></textarea>
+                <textarea id="id_text" name="text">{{ text }}</textarea>
+                {% if errors.text %}<p class="error">{{ errors.text }}</p>{% endif %}
             </div>
-            <button type="submit">Добавить комментарий</button>
+            <button type="submit" class="button">Добавить комментарий</button>
         </form>
     </article>
 {% endblock content %}

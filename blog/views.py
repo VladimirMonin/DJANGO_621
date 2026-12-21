@@ -4,7 +4,9 @@ import re
 from django.core.paginator import Paginator
 from django.db.models import Q, Count, F
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, render
+
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 
 from .models import Category, Post, Comment
@@ -160,34 +162,27 @@ def post_detail(request, post_id=None, post_slug=None):
 
         if not errors:
             Comment.objects.create(post=post, author_name=author_name, text=text)
-            # специально render: нажать F5 — в базе появится дубль
-            return render(
-                request,
-                "blog/post_detail.html",
-                {
-                    "post": post,
-                    "comments": post.comments.all(),
-                    "author_name": author_name,
-                    "text": text,
-                    "errors": errors,
-                },
-            )
+            messages.success(request, "Комментарий добавлен!")
+            return redirect("post_detail_by_slug", post_slug=post.slug)
 
     if request.method == "GET":
-        categories = Category.objects.all()
-
         # Увеличиваем счетчик просмотров через F-выражение, чтобы избежать гонки при параллельных запросах
         Post.objects.filter(pk=post.pk).update(views=F("views") + 1)
 
         # Обновляем объект post из базы данных, чтобы получить актуальное значение поля views
         post.refresh_from_db(fields=["views"])
 
+    # Общий контекст на GET и POST
     context = {
         "post": post,
-        "categories": categories,
+        "categories": Category.objects.all(),
         "page_title": post.title,
+        "author_name": author_name,
+        "text": text,
+        "errors": errors,
+        "comments": post.comments.all().order_by("-created_at"),  # последние сверху
     }
-    # Рендер в любом случае!!!!
+
     return render(request, "blog/post_detail.html", context)
 
 
