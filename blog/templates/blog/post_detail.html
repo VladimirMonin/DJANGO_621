@@ -38,21 +38,9 @@
                 <p class="empty-state">Пока нет комментариев — станьте первым.</p>
             {% endfor %}
         </div>
-        <form method="post" class="comment-form">
+        <form method="post" class="comment-form" novalidate>
             {% csrf_token %}
-            <div class="comment-form__row">
-                <label for="id_author_name">Имя</label>
-                <input id="id_author_name"
-                       name="author_name"
-                       type="text"
-                       value="{{ author_name }}">
-                {% if errors.author_name %}<p class="error">{{ errors.author_name }}</p>{% endif %}
-            </div>
-            <div class="comment-form__row">
-                <label for="id_text">Комментарий</label>
-                <textarea id="id_text" name="text">{{ text }}</textarea>
-                {% if errors.text %}<p class="error">{{ errors.text }}</p>{% endif %}
-            </div>
+            {{ form.as_p }}
             <button type="submit" class="button">Добавить комментарий</button>
         </form>
     </article>

@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 
 from .models import Category, Post, Comment
-
+from .forms import CommentForm
 
 def index(request):
     return HttpResponse("<h1>Привет из Django 6.1!</h1>")
@@ -136,50 +136,39 @@ def post_list(request):
 
 
 def post_detail(request, post_id=None, post_slug=None):
-
     # Проверим что передан пост id
     if post_id is not None:
         # Мы либо находим, либо возвращаем 404
         post = get_object_or_404(Post, id=post_id)
-
     else:
         # Значит пробуем по slug
         post = get_object_or_404(Post, slug=post_slug)
 
-    # Обработка комментариев имя, текст и ошибки
-    author_name = ""
-    text = ""
-    errors = {}
-
     if request.method == "POST":
-        author_name = request.POST.get("author_name", "").strip()
-        text = request.POST.get("text", "").strip()
-
-        if not author_name:
-            errors["author_name"] = "Укажите имя"
-        if not text:
-            errors["text"] = "Напишите комментарий"
-
-        if not errors:
-            Comment.objects.create(post=post, author_name=author_name, text=text)
+        # Связываем форму с данными из запроса (bound form)
+        form = CommentForm(request.POST)
+        if form.is_valid():
+            Comment.objects.create(
+                post=post,
+                author_name=form.cleaned_data["author_name"],
+                text=form.cleaned_data["text"],
+            )
             messages.success(request, "Комментарий добавлен!")
             return redirect("post_detail_by_slug", post_slug=post.slug)
+    else:
+        # Пустая форма на GET-запросе (unbound form)
+        form = CommentForm()
 
-    if request.method == "GET":
         # Увеличиваем счетчик просмотров через F-выражение, чтобы избежать гонки при параллельных запросах
         Post.objects.filter(pk=post.pk).update(views=F("views") + 1)
-
-        # Обновляем объект post из базы данных, чтобы получить актуальное значение поля views
         post.refresh_from_db(fields=["views"])
 
-    # Общий контекст на GET и POST
+    # Общий контекст на GET и невалидный POST
     context = {
         "post": post,
         "categories": Category.objects.all(),
         "page_title": post.title,
-        "author_name": author_name,
-        "text": text,
-        "errors": errors,
+        "form": form,
         "comments": post.comments.all().order_by("-created_at"),  # последние сверху
     }
 
