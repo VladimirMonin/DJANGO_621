@@ -2,11 +2,12 @@
 type: moc
 status: active
 created: 2026-12-14
-updated: 2026-12-17
-tags: [изображения, 621, 61]
+updated: 2026-12-21
+tags: [изображения, 621, 61, 62]
 summary: |
   Карта изображений проекта: какая картинка в какой заметке и разделе используется;
-  строки уроков 60 и 61 — скриншоты DDT и диаграммы N+1/select_related/prefetch_related.
+  уроки 60 и 61 — скриншоты DDT и диаграммы N+1/select_related/prefetch_related,
+  урок 62 — скриншоты DevTools, формы и CSRF плюс четыре инфографики.
 ---
 
 # 🖼️ Карта изображений
@@ -31,3 +32,14 @@ summary: |
 | `61_ddt_cache_tab_single.webp` | 61 | [61_caching](../lesson_61/61_caching.md) | Вкладка Кэш: один вызов get_or_set | вкладка «Кэш»: один вызов get_or_set с ключом published_count и timeout=60, бэкенд default (LocMemCache), 1 хит, 0 промахов, 0,02 мс, предупреждение DDT о статистике |
 | `61_ddt_sql_template_cache.webp` | 61 | [61_caching](../lesson_61/61_caching.md) | Третий запрос: 3 запроса без annotate | вкладка SQL после кэша и шаблонного кэша: 3 запроса — COUNT, посты с JOIN и LIMIT 5, теги через IN; запроса annotate категорий нет |
 | `61_ddt_cache_tab_template.webp` | 61 | [61_caching](../lesson_61/61_caching.md) | Вкладка Кэш после шаблонного кэша | вкладка «Кэш»: два вызова — get_or_set для published_count и get по ключу template.cache.categories_filter.3b59035bd3b34e30981dc990dd93acbb, 2 хита, 0,04 мс |
+| `62_diagram_get_vs_post.webp` | 62 | [62_get_vs_post](../lesson_62/62_get_vs_post.md) | Схема: что где лежит | инфографика: GET — только заголовки и URL (пример /posts/?q=kitty&in=title), POST — заголовки и тело (поля формы, длинный текст, файлы); внизу — заголовки это конверт, тело — письмо, DevTools → Сеть → Заголовки / Запрос |
+| `62_devtools_get_search_params.webp` | 62 | [62_get_vs_post](../lesson_62/62_get_vs_post.md) | GET в действии: поиск по блогу | вкладка «Заголовки» у GET /posts/?q=kitty: параметры запроса q=kitty, пустой cat и in=title, description, text |
+| `62_devtools_post_admin_login.webp` | 62 | [62_get_vs_post](../lesson_62/62_get_vs_post.md) | POST в действии: вход в админку | вкладка «Сеть»: POST /admin/login/?next=/admin/ и вкладка «Запрос» с данными форм — csrfmiddlewaretoken, username, password, next |
+| `62_admin_login_payload.webp` | 62 | [62_get_vs_post](../lesson_62/62_get_vs_post.md) | POST в действии: вход в админку | фрагмент «Данные форм» входа в админку: csrfmiddlewaretoken, username, password, next |
+| `62_diagram_csrf_protection.webp` | 62 | [62_csrf_protection](../lesson_62/62_csrf_protection.md) | Атака и защита на одной схеме | инфографика: слева атака без токена — чужой POST, cookie, 403 Forbidden и CsrfViewMiddleware до вызова view; справа защита — cookie csrftoken, скрытое поле csrfmiddlewaretoken, сверка при POST, запрос проходит в post_detail |
+| `62_csrf_403_post.webp` | 62 | [62_csrf_protection](../lesson_62/62_csrf_protection.md) | 403 в нашем блоге: форма без токена | страница «Ошибка доступа (403). Ошибка проверки CSRF. Запрос отклонён.» и POST /posts/by-slug/television-watched-us-back/ со статусом 403, в данных формы author_name и text, токена нет |
+| `62_admin_login_csrf_input.webp` | 62 | [62_csrf_protection](../lesson_62/62_csrf_protection.md) | Тег {% csrf_token %} и скрытое поле | форма входа в админку и инспектор: внутри form method=post — скрытый input name=csrfmiddlewaretoken |
+| `62_comment_form_csrf_input.webp` | 62 | [62_csrf_protection](../lesson_62/62_csrf_protection.md) | Тег {% csrf_token %} и скрытое поле | форма комментария под постом и инспектор: внутри form method=post class=comment-form — скрытый input name=csrfmiddlewaretoken |
+| `62_comment_payload.webp` | 62 | [62_csrf_protection](../lesson_62/62_csrf_protection.md) | Что уходит в теле: токен и поля | данные формы комментария: csrfmiddlewaretoken, author_name «V», text «А где купить такие чипсики???!» |
+| `62_diagram_post_detail_lifecycle.webp` | 62 | [62_comment_practice](../lesson_62/62_comment_practice.md) | Три ветки post_detail на схеме | инфографика: обычный GET — просмотр +1 и render; POST с ошибкой — просмотры не накручиваются, возврат author_name и text, render с ошибками; валидный POST — create, messages.success, redirect по post_detail_by_slug |
+| `62_diagram_prg_and_f5.webp` | 62 | [62_prg_and_f5](../lesson_62/62_prg_and_f5.md) | Почему без редиректа дубль, а с ним нет | инфографика: без PRG POST → render() → 200 → F5 повторяет POST → дубль Comment #2; с PRG POST → messages.success → redirect → 302 → GET → 200 → F5 безопасен, messages живут один редирект |
