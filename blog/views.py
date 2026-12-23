@@ -228,6 +228,44 @@ def search_experiment(request):
     return render(request, "blog/search_experiment.html", context)
 
 
+def comment_edit(request, comment_id):
+    comment = get_object_or_404(Comment, id=comment_id)
+    errors = {}
+
+    if request.method == "GET":
+        author_name = comment.author_name
+        text = comment.text
+
+    elif request.method == "POST":
+        # При Post запросе мы ОБНОВЛЯЕМ данные в БД присланным из браузера
+        author_name = request.POST.get("author_name", "").strip()
+        text = request.POST.get("text", "").strip()
+
+        # Если данных не хватает
+        if not author_name:
+            errors["author_name"] = "Укажите имя"
+        if not text:
+            errors["text"] = "Напишите комментарий"
+
+        if not errors:
+            # Обновляем поля объекта comment и сохраняем его в БД
+            comment.author_name = author_name
+            comment.text = text
+            comment.save()
+
+            messages.success(request, "Комментарий обновлён!")
+            return redirect("post_detail_by_slug", post_slug=comment.post.slug)
+
+    context = {
+        "comment": comment,
+        "page_title": f"Редактирование комментария #{comment.id}",
+        "author_name": author_name,
+        "text": text,
+        "errors": errors,
+    }
+    return render(request, "blog/comment_edit.html", context)
+
+
 # --- Эксперимент для занятия о фильтрах и тегах шаблонов --------------------
 # Словарь LAB намеренно не связан с базой и с data.py: страница /lab/filters/
 # показывает только шаблонный язык. Значения подобраны так, чтобы каждый фильтр

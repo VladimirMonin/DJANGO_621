@@ -24,6 +24,9 @@ urlpatterns = [
         name="post_card_fragment",
     ),
     path("lab/filters/", views.lab_filters, name="lab_filters"),
+
+    # Учебный пример (форма редактирования комментария БЕЗ Django Forms)
+    path("comments/<int:comment_id>/edit/", views.comment_edit, name="comment_edit"),
 ]
 
 # Если включен DEBUG, то подключаем статические файлы и медиа-файлы

@@ -1,0 +1,24 @@
+{% extends "blog/base.html" %}
+{% block title %}
+    {{ post.title }}
+{% endblock title %}
+{% block content %}
+    <h1>Редактирование комментария #{{ comment.id }}</h1>
+    <form method="post" class="comment-form">
+        {% csrf_token %}
+        <div class="comment-form__row">
+            <label for="id_author_name">Имя</label>
+            <input id="id_author_name"
+                   name="author_name"
+                   type="text"
+                   value="{{ author_name }}">
+            {% if errors.author_name %}<p class="error">{{ errors.author_name }}</p>{% endif %}
+        </div>
+        <div class="comment-form__row">
+            <label for="id_text">Комментарий</label>
+            <textarea id="id_text" name="text">{{ text }}</textarea>
+            {% if errors.text %}<p class="error">{{ errors.text }}</p>{% endif %}
+        </div>
+        <button type="submit" class="button">Сохранить изменения</button>
+    </form>
+{% endblock content %}
