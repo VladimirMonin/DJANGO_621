@@ -638,3 +638,67 @@ h1 {
   background: #fdecea;
   color: #b42318;
 }
+
+/* === Ошибки Django-форм (.errorlist и .error) === */
+.comment-form .error {
+  margin: 0;
+}
+
+.comment-form .errorlist {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comment-form .errorlist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #f3c4bf;
+  border-left: 3px solid #d92d20;
+  border-radius: var(--radius-sm);
+  background: #fef3f2;
+  color: #b42318;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.comment-form .errorlist li::before {
+  content: "!";
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #d92d20;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* Общие ошибки формы из clean() (non_field_errors) — чуть заметнее */
+.comment-form .errorlist.nonfield li {
+  padding: 10px 14px;
+  background: #fdecea;
+  font-weight: 600;
+}
+
+/* Красная рамка у поля, если внутри строки есть ошибка */
+.comment-form__row:has(.errorlist) input[type="text"],
+.comment-form__row:has(.errorlist) textarea {
+  border-color: #d92d20;
+  background: #fffafa;
+}
+
+.comment-form__row:has(.errorlist) input[type="text"]:focus,
+.comment-form__row:has(.errorlist) textarea:focus {
+  border-color: #d92d20;
+  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.15);
+}
