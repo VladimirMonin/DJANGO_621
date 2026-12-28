@@ -1,0 +1,19 @@
+<form method="post"
+      {% if is_multipart %}enctype="multipart/form-data"{% endif %}
+      class="comment-form"
+      novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+        <div class="error">{{ form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in form %}
+        <div class="comment-form__row">
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.errors %}
+                <div class="error">{{ field.errors }}</div>
+            {% endif %}
+        </div>
+    {% endfor %}
+    <button type="submit" class="button">{{ submit_label|default:"Отправить" }}</button>
+</form>

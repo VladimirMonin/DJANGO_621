@@ -1,4 +1,3 @@
-from pydoc import text
 import re
 
 from django.core.paginator import Paginator
@@ -11,6 +10,7 @@ from django.utils import timezone
 
 from .models import Category, Post, Comment
 from .forms import CommentForm
+
 
 def index(request):
     return HttpResponse("<h1>Привет из Django 6.1!</h1>")
@@ -219,38 +219,29 @@ def search_experiment(request):
 
 def comment_edit(request, comment_id):
     comment = get_object_or_404(Comment, id=comment_id)
-    errors = {}
 
-    if request.method == "GET":
-        author_name = comment.author_name
-        text = comment.text
-
-    elif request.method == "POST":
-        # При Post запросе мы ОБНОВЛЯЕМ данные в БД присланным из браузера
-        author_name = request.POST.get("author_name", "").strip()
-        text = request.POST.get("text", "").strip()
-
-        # Если данных не хватает
-        if not author_name:
-            errors["author_name"] = "Укажите имя"
-        if not text:
-            errors["text"] = "Напишите комментарий"
-
-        if not errors:
-            # Обновляем поля объекта comment и сохраняем его в БД
-            comment.author_name = author_name
-            comment.text = text
+    # POST - пользователь прислал форму с изменениями
+    if request.method == "POST":
+        form = CommentForm(request.POST)
+        if form.is_valid():
+            comment.author_name = form.cleaned_data["author_name"]
+            comment.text = form.cleaned_data["text"]
             comment.save()
 
-            messages.success(request, "Комментарий обновлён!")
+            # Сообщение об успехе через messages framework
+            messages.success(request, "Комментарий успешно обновлён!")
             return redirect("post_detail_by_slug", post_slug=comment.post.slug)
+    # GET - пользователь хочет увидеть форму редактирования
+    else:
+        # Передаём в форму начальные значения из объекта comment
+        form = CommentForm(
+            initial={"author_name": comment.author_name, "text": comment.text}
+        )
 
     context = {
+        "form": form,
         "comment": comment,
-        "page_title": f"Редактирование комментария #{comment.id}",
-        "author_name": author_name,
-        "text": text,
-        "errors": errors,
+        "page_title": f"Редактирование комментария к посту #{comment.post.id}",
     }
     return render(request, "blog/comment_edit.html", context)
 
