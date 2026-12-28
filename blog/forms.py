@@ -1,4 +1,7 @@
+from PIL import Image
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
+
 from .models import Post
 
 
@@ -74,3 +77,40 @@ class PostForm(forms.ModelForm):
             "text": forms.Textarea(attrs={"rows": 6}),
             "tags": forms.CheckboxSelectMultiple(),
         }
+
+    def clean_image(self):
+        image = self.cleaned_data.get("image")
+
+        # Пусто, нажато «Очистить» (False) или старая обложка при редактировании
+        if not image or not isinstance(image, UploadedFile):
+            return image
+
+        # 1. Вес файла (до 2 МБ)
+        max_size_mb = 2
+        if image.size > max_size_mb * 1024 * 1024:
+            raise forms.ValidationError(
+                f"Файл слишком большой (максимум {max_size_mb} МБ)."
+            )
+
+        # 2. Реальный формат и размеры в пикселях через Pillow
+        with Image.open(image) as img:
+            if img.format not in {"JPEG", "PNG", "WEBP"}:
+                raise forms.ValidationError(
+                    "Допустимые форматы обложки: JPG, PNG или WebP."
+                )
+            width, height = img.size
+
+        # Важно вернуть курсор в начало файла после чтения Pillow,
+        # иначе form.save() сохранит битый/пустой файл
+        image.seek(0)
+
+        if width < 400 or height < 200:
+            raise forms.ValidationError(
+                f"Картинка слишком маленькая ({width}×{height}). Минимум — 400×200 px."
+            )
+        if width > 4000 or height > 4000:
+            raise forms.ValidationError(
+                f"Картинка слишком большая ({width}×{height}). Максимум — 4000×4000 px."
+            )
+
+        return image
