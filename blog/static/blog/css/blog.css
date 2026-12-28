@@ -702,3 +702,109 @@ h1 {
   border-color: #d92d20;
   box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.15);
 }
+
+/* === Доп. поля форм: select, файлы, пароли и чекбоксы тегов === */
+.comment-form select,
+.comment-form input[type="password"],
+.comment-form input[type="email"] {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.comment-form select:focus,
+.comment-form input[type="password"]:focus,
+.comment-form input[type="email"]:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(13, 122, 95, 0.15);
+}
+
+/* Поле загрузки обложки */
+.comment-form input[type="file"] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.comment-form input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 7px 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.comment-form input[type="file"]::file-selector-button:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* Теги (CheckboxSelectMultiple) — пилюли в стиле .search-cats */
+#id_tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#id_tags label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+#id_tags label:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+#id_tags label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-weight: 600;
+}
+
+#id_tags input[type="checkbox"] {
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+/* Подсветка ошибок у select и file */
+.comment-form__row:has(.errorlist) select,
+.comment-form__row:has(.errorlist) input[type="file"] {
+  border-color: #d92d20;
+  background: #fffafa;
+}

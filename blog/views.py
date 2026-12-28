@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 
 from .models import Category, Post, Comment
-from .forms import CommentForm
+from .forms import CommentForm, PostForm
 
 
 def index(request):
@@ -281,3 +281,55 @@ LAB = {
 
 def lab_filters(request):
     return render(request, "blog/lab_filters.html", {"lab": LAB})
+
+
+def post_create(request):
+    # POST - пользователь прислал форму с данными
+    if request.method == "POST":
+        # Создали форму и отдали туда данные
+        form = PostForm(request.POST, request.FILES)
+
+        # Запустили проверку формы
+        if form.is_valid():
+            post = form.save()  # Сохраняем объект в базу данных
+            messages.success(request, "Пост успешно создан!")
+            return redirect("post_detail_by_slug", post_slug=post.slug)
+
+    # GET - пользователь хочет увидеть пустую форму
+    else:
+        form = PostForm()
+
+    context = {
+        "form": form,
+        "page_title": "Создание нового поста",
+        "submit_label": "Создать пост",
+    }
+
+    return render(request, "blog/post_form.html", context)
+
+
+def post_edit(request, post_slug):
+    # Получаем пост или 404
+    post = get_object_or_404(Post, slug=post_slug)
+
+    # POST - пользователь прислал форму с изменениями
+    if request.method == "POST":
+        # Форма ModelForm - требует передать экземпляр-instance строчка из БД или же экземпляр класса Post, чтобы его отредактировать и сохранить
+        form = PostForm(request.POST, request.FILES, instance=post)
+        # Проверка данных
+        if form.is_valid():
+            post = form.save()  # Сохраняем изменения в базу данных
+            messages.success(request, "Пост обновлён!")
+            return redirect("post_detail_by_slug", post_slug=post.slug)
+    # GET - пользователь хочет увидеть форму редактирования
+    else:
+        # Передаём в форму начальные значения из объекта post
+        form = PostForm(instance=post)
+
+    context = {
+        "form": form,
+        "post": post,
+        "page_title": f"Редактирование: {post.title}",
+        "submit_label": "Сохранить изменения",
+    }
+    return render(request, "blog/post_form.html", context)

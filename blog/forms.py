@@ -1,4 +1,5 @@
 from django import forms
+from .models import Post
 
 
 class CommentForm(forms.Form):
@@ -21,7 +22,9 @@ class CommentForm(forms.Form):
             raise forms.ValidationError("Комментарий не может быть пустым.")
 
         if len(text) < 5:
-            raise forms.ValidationError("Комментарий должен содержать не менее 5 символов.")
+            raise forms.ValidationError(
+                "Комментарий должен содержать не менее 5 символов."
+            )
 
         spam_words = ["три топора", "фриспины", "джойказино"]
 
@@ -42,6 +45,32 @@ class CommentForm(forms.Form):
 
         # Проверяем что человек не ВВЕЛ одинаковые значения в обоих полях
         if author_name and text and author_name.lower() == text.lower():
-            raise forms.ValidationError("Имя автора и текст комментария не могут быть одинаковыми.")
+            raise forms.ValidationError(
+                "Имя автора и текст комментария не могут быть одинаковыми."
+            )
 
         return cleaned_data
+
+
+class PostForm(forms.ModelForm):
+    class Meta:
+        model = Post
+
+        # fields = "__all__"
+        # __all__ это ВСЕ. Но рейтинг, просомтры, дата создания лучше не давать пользователю. Поэтому лучше перечислить поля, которые мы хотим видеть в форме.
+        fields = (
+            "title",
+            "slug",
+            "author",
+            "category",
+            "description",
+            "text",
+            "tags",
+            "image",
+            "status",
+        )
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 3}),
+            "text": forms.Textarea(attrs={"rows": 6}),
+            "tags": forms.CheckboxSelectMultiple(),
+        }

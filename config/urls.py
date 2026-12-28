@@ -27,6 +27,11 @@ urlpatterns = [
 
     # Учебный пример (форма редактирования комментария БЕЗ Django Forms)
     path("comments/<int:comment_id>/edit/", views.comment_edit, name="comment_edit"),
+
+    # Маршрут создания поста
+    path("posts/create/", views.post_create, name="post_create"),
+    # Маршрут редактирования поста
+    path("posts/by-slug/<slug:post_slug>/edit/", views.post_edit, name="post_edit"),
 ]
 
 # Если включен DEBUG, то подключаем статические файлы и медиа-файлы

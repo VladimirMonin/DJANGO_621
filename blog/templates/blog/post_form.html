@@ -1,0 +1,8 @@
+{% extends "blog/base.html" %}
+{% block title %}
+    {{ page_title }}
+{% endblock title %}
+{% block content %}
+    <h1>{{ page_title }}</h1>
+    {% include "blog/form_include.html" with is_multipart=True %}
+{% endblock content %}

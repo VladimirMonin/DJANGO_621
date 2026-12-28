@@ -7,6 +7,7 @@
     <article class="post-detail">
         <p class="post-detail__back">
             <a href="{% url 'post_list' %}">← Все публикации</a>
+            <a href="{% url 'post_edit' post.slug %}">Редактировать пост</a>
         </p>
         {% if post.image %}
             <img src="{{ post.image.url }}" alt="{{ post.title }}">
