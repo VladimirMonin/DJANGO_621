@@ -2,12 +2,13 @@
 type: moc
 status: active
 created: 2026-12-14
-updated: 2026-12-21
-tags: [изображения, 621, 61, 62]
+updated: 2026-12-29
+tags: [изображения, 621, 61, 62, 63, 64]
 summary: |
   Карта изображений проекта: какая картинка в какой заметке и разделе используется;
   уроки 60 и 61 — скриншоты DDT и диаграммы N+1/select_related/prefetch_related,
-  урок 62 — скриншоты DevTools, формы и CSRF плюс четыре инфографики.
+  урок 62 — скриншоты DevTools, формы и CSRF плюс четыре инфографики,
+  уроки 63 и 64 — скриншоты инспектора и ошибок CommentForm плюс 11 инфографик по формам и ModelForm.
 ---
 
 # 🖼️ Карта изображений
@@ -43,3 +44,17 @@ summary: |
 | `62_comment_payload.webp` | 62 | [62_csrf_protection](../lesson_62/62_csrf_protection.md) | Что уходит в теле: токен и поля | данные формы комментария: csrfmiddlewaretoken, author_name «V», text «А где купить такие чипсики???!» |
 | `62_diagram_post_detail_lifecycle.webp` | 62 | [62_comment_practice](../lesson_62/62_comment_practice.md) | Три ветки post_detail на схеме | инфографика: обычный GET — просмотр +1 и render; POST с ошибкой — просмотры не накручиваются, возврат author_name и text, render с ошибками; валидный POST — create, messages.success, redirect по post_detail_by_slug |
 | `62_diagram_prg_and_f5.webp` | 62 | [62_prg_and_f5](../lesson_62/62_prg_and_f5.md) | Почему без редиректа дубль, а с ним нет | инфографика: без PRG POST → render() → 200 → F5 повторяет POST → дубль Comment #2; с PRG POST → messages.success → redirect → 302 → GET → 200 → F5 безопасен, messages живут один редирект |
+| `63_diagram_manual_comment_edit.webp` | 63 | [63_manual_comment_edit](../lesson_63/63_manual_comment_edit.md) | 🎯 Зачем мы сначала сделали это руками | инфографика: ручное обновление комментария (GET с value, POST с request.POST.get и errors, главные боли — UnboundLocalError, перезапись словаря, дублирование) |
+| `63_diagram_comment_form.webp` | 63 | [63_django_forms_basics](../lesson_63/63_django_forms_basics.md) | 🎯 Зачем нужен `forms.Form` | инфографика: два состояния класса CommentForm — пустая форма на GET (unbound), связанная форма на POST (bound), ветки True (cleaned_data) и False (field.errors) |
+| `63_comment_form_inspector.webp` | 63 | [63_form_rendering_and_novalidate](../lesson_63/63_form_rendering_and_novalidate.md) | 🎯 Быстрый старт: `{{ form.as_p }}` | скриншот формы и инспектора браузера: разметка `form.as_p` для CommentForm (`id_author_name`, `id_text`, `maxlength`, `minlength`, `placeholder`, `required`, `novalidate`, `csrfmiddlewaretoken`) |
+| `63_diagram_validation_pipeline.webp` | 63 | [63_custom_validation_clean](../lesson_63/63_custom_validation_clean.md) | 🎯 Конвейер проверок внутри `form.is_valid()` | инфографика: порядок валидации — правила полей, `clean_<поле>()` (ловушка с забытым `return`), общий `clean()` (`non_field_errors`), итог `cleaned_data` |
+| `63_comment_field_error_spam.webp` | 63 | [63_custom_validation_clean](../lesson_63/63_custom_validation_clean.md) | 🛠️ Проверка одного поля — `clean_text()` | скриншот ошибки поля из `clean_text()`: под полем «Комментарий» со словом «джойказино» выведено сообщение «Комментарий содержит запрещенные слова.» |
+| `63_comment_non_field_error.webp` | 63 | [63_custom_validation_clean](../lesson_63/63_custom_validation_clean.md) | 🛠️ Проверка связки полей — `clean()` | скриншот общей ошибки из `clean()` (`non_field_errors`): при одинаковых «Чебурек» в имени и тексте над формой выведено «Имя автора и текст комментария не могут быть одинаковыми.» |
+| `64_diagram_comment_edit_form.webp` | 64 | [64_comment_edit_initial](../lesson_64/64_comment_edit_initial.md) | 🎯 Закрываем хвост 63-го занятия | инфографика: обновление комментария через CommentForm — GET с `initial={...}`, POST с валидацией, ручная перезапись полей и мостик к ModelForm |
+| `64_diagram_form_include_reuse.webp` | 64 | [64_universal_form_include](../lesson_64/64_universal_form_include.md) | 🎯 Зачем выносить разметку формы в отдельный файл | инфографика: один шаблон `form_include.html` переиспользуется на трёх страницах — новый комментарий (`post_detail.html`), правка комментария (`comment_edit.html`) и пост с обложкой (`post_form.html`) |
+| `64_diagram_form_include_context.webp` | 64 | [64_universal_form_include](../lesson_64/64_universal_form_include.md) | 📚 Как данные попадают внутрь инклюда | инфографика: связка контекста вьюшки (`form`) и локальных параметров тега `include ... with` (`submit_label`, `is_multipart`) внутри `form_include.html` |
+| `64_diagram_form_vs_modelform.webp` | 64 | [64_modelform_postform](../lesson_64/64_modelform_postform.md) | 🎯 Чем `ModelForm` отличается от `forms.Form` | инфографика: сравнение ручного `forms.Form` и `forms.ModelForm`, правило безопасности — не использовать `fields = "__all__"`, перечислять поля явно |
+| `64_diagram_post_create_flow.webp` | 64 | [64_post_create_and_files](../lesson_64/64_post_create_and_files.md) | 🎯 Жизненный цикл `post_create` на `GET` и `POST` | инфографика: создание поста — GET с пустой `PostForm()`, POST с `request.POST` и `request.FILES`, `form.save()` (`INSERT`), `messages.success` и PRG-редирект |
+| `64_diagram_enctype_and_files.webp` | 64 | [64_post_create_and_files](../lesson_64/64_post_create_and_files.md) | 📚 Как работает загрузка файлов (`enctype` и `request.FILES`) | инфографика: путь обложки — `enctype="multipart/form-data"` в HTML, разделение потоков `request.POST` и `request.FILES` во вьюшке, файл в `media/posts/` и путь в `Post.image` |
+| `64_diagram_post_edit_instance.webp` | 64 | [64_post_edit_instance](../lesson_64/64_post_edit_instance.md) | 🎯 Как работает `instance=post` | инфографика: редактирование поста — `get_object_or_404`, GET с `PostForm(instance=post)`, POST с `instance=post` (`SQL UPDATE` и сохранение старой обложки) |
+| `64_diagram_post_form_cheatsheet.webp` | 64 | [64_crud_post_form_cheatsheet](../lesson_64/64_crud_post_form_cheatsheet.md) | 🎯 Сводная схема отличий | инфографика: шпаргалка отличий `post_create` и `post_edit` — URL, аргументы `PostForm`, `INSERT` против `UPDATE`, подписи кнопок и общие части |
