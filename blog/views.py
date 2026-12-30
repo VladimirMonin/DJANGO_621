@@ -12,6 +12,8 @@ from .models import Category, Post, Comment
 from .forms import CommentForm, PostForm
 
 
+
+
 def index(request):
     return HttpResponse("<h1>Привет из Django 6.1!</h1>")
 
@@ -159,9 +161,19 @@ def post_detail(request, post_id=None, post_slug=None):
         # Пустая форма на GET-запросе (unbound form)
         form = CommentForm()
 
-        # Увеличиваем счетчик просмотров через F-выражение, чтобы избежать гонки при параллельных запросах
-        Post.objects.filter(pk=post.pk).update(views=F("views") + 1)
-        post.refresh_from_db(fields=["views"])
+        # Достаем список ID постов, которые этот браузер уже смотрел в текущей сессии
+        viewed_posts = request.session.get("viewed_posts", [])
+
+        # Увеличиваем счетчик только если этого поста еще нет в списке
+        if post.id not in viewed_posts:
+            # F-выражение защищает от гонки при параллельных запросах
+            Post.objects.filter(pk=post.pk).update(views=F("views") + 1)
+            post.refresh_from_db(fields=["views"])
+
+            # Запоминаем ID поста и обязательно переприсваиваем ключ,
+            # чтобы Django сохранил сессию в БД и выдал куку sessionid
+            viewed_posts.append(post.id)
+            request.session["viewed_posts"] = viewed_posts
 
     # Общий контекст на GET и невалидный POST
     context = {
