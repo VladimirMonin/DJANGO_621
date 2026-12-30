@@ -15,9 +15,19 @@
     </head>
     <body>
         <main class="container">
-            <nav class="nav"><a href="{% url "post_list" %}">Все публикации</a>
+            <nav class="nav">
+                <a href="{% url 'post_list' %}">Все публикации</a>
                 <a href="{% url 'post_create' %}">+ Новый пост</a>
                 <span>{{ site_name }} · опубликовано: {{ published_count }}</span>
+                {% if user.is_authenticated %}
+                    <span>Привет, {{ user.username }}!</span>
+                    <form method="post" action="{% url 'logout' %}" style="display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="button">Выйти</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'login' %}">Войти</a>
+                {% endif %}
             </nav>
             {% if messages %}
                 <ul class="messages">

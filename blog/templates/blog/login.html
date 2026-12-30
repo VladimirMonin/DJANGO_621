@@ -1,0 +1,8 @@
+{% extends "blog/base.html" %}
+
+{% block title %}{{ page_title|default:"Вход" }}{% endblock %}
+
+{% block content %}
+  <h1>{{ page_title|default:"Вход на сайт" }}</h1>
+  {% include "blog/form_include.html" with submit_label="Войти" %}
+{% endblock %}

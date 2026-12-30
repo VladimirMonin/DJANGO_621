@@ -7,8 +7,17 @@ from django.conf.urls.static import static
 
 from debug_toolbar.toolbar import debug_toolbar_urls
 
+from django.contrib.auth.views import LoginView, LogoutView
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+
+    # Маршруты для входа и выхода из системы
+    path("logout/", LogoutView.as_view(), name="logout"),
+    path("login/", LoginView.as_view(
+        template_name="blog/login.html",
+        extra_context={"title": "Вход в систему"},
+    ), name="login"),
     path("", views.index, name="home"),
     # Основной маршрут с блогом и поисками
     path("posts/", views.post_list, name="post_list"),
