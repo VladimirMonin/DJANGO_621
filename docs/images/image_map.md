@@ -2,13 +2,15 @@
 type: moc
 status: active
 created: 2026-12-14
-updated: 2026-12-29
-tags: [изображения, 621, 61, 62, 63, 64]
+updated: 2026-12-30
+tags: [изображения, 621, 61, 62, 63, 64, 65]
 summary: |
   Карта изображений проекта: какая картинка в какой заметке и разделе используется;
   уроки 60 и 61 — скриншоты DDT и диаграммы N+1/select_related/prefetch_related,
   урок 62 — скриншоты DevTools, формы и CSRF плюс четыре инфографики,
-  уроки 63 и 64 — скриншоты инспектора и ошибок CommentForm плюс 11 инфографик по формам и ModelForm.
+  уроки 63 и 64 — скриншоты инспектора и ошибок CommentForm плюс 11 инфографик по формам и ModelForm,
+  урок 65 — инфографика cookies, сессий и счётчика просмотров, а также LoginView, LogoutView
+  и скриншоты DevTools/django_session с замаскированными значениями ключей.
 ---
 
 # 🖼️ Карта изображений
@@ -58,3 +60,7 @@ summary: |
 | `64_diagram_enctype_and_files.webp` | 64 | [64_post_create_and_files](../lesson_64/64_post_create_and_files.md) | 📚 Как работает загрузка файлов (`enctype` и `request.FILES`) | инфографика: путь обложки — `enctype="multipart/form-data"` в HTML, разделение потоков `request.POST` и `request.FILES` во вьюшке, файл в `media/posts/` и путь в `Post.image` |
 | `64_diagram_post_edit_instance.webp` | 64 | [64_post_edit_instance](../lesson_64/64_post_edit_instance.md) | 🎯 Как работает `instance=post` | инфографика: редактирование поста — `get_object_or_404`, GET с `PostForm(instance=post)`, POST с `instance=post` (`SQL UPDATE` и сохранение старой обложки) |
 | `64_diagram_post_form_cheatsheet.webp` | 64 | [64_crud_post_form_cheatsheet](../lesson_64/64_crud_post_form_cheatsheet.md) | 🎯 Сводная схема отличий | инфографика: шпаргалка отличий `post_create` и `post_edit` — URL, аргументы `PostForm`, `INSERT` против `UPDATE`, подписи кнопок и общие части |
+| `65_diagram_browser_vs_database_session.webp` | 65 | [65_django_sessions](../lesson_65/65_django_sessions.md) | 🎯 Зачем разделять cookie и session | инфографика: сопоставление Cookies браузера и таблицы `django_session`, совпадение `sessionid` с `session_key`, серверное хранение данных и `expire_date` |
+| `65_diagram_session_lifecycle.webp` | 65 | [65_django_sessions](../lesson_65/65_django_sessions.md) | 🛠️ Как рождается сессия и появляется `Set-Cookie` | инфографика: запись в `request.session`, генерация ключа, подпись через `SECRET_KEY`, запись в `django_session` и выдача `sessionid` браузеру |
+| `65_diagram_session_data_signing.webp` | 65 | [65_django_sessions](../lesson_65/65_django_sessions.md) | 🔏 Что происходит со словарём в `session_data` | инфографика: словарь сессии, JSON и Base64, метка времени, HMAC-подпись через `SECRET_KEY`, проверка строки при чтении |
+| `65_diagram_request_user_flow.webp` | 65 | [65_django_sessions](../lesson_65/65_django_sessions.md) | 🔁 Как Django узнаёт пользователя по куке | инфографика: браузер отправляет `sessionid`, `SessionMiddleware` находит сессию, `AuthenticationMiddleware` загружает пользователя в `request.user` |
